@@ -197,22 +197,6 @@ CREATE TABLE IF NOT EXISTS account_transfers (
 
 
 
-CREATE TABLE IF NOT EXISTS transactions (
-    txn_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    ch_id INTEGER NOT NULL,
-    account_id INTEGER NOT NULL,
-    transaction_type TEXT NOT NULL,
-    transaction_amount NUMERIC(10, 2) NOT NULL,
-    transaction_date DATE NOT NULL,
-    transaction_reference TEXT,
-    transfer_id INTEGER,
-    transaction_notes TEXT,
-    logged_by TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-
-
 CREATE TABLE IF NOT EXISTS savings_accounts (
     saving_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ch_id INTEGER NOT NULL,
@@ -433,6 +417,66 @@ CREATE TABLE IF NOT EXISTS funds (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+
+
+CREATE TABLE IF NOT EXISTS journal_entries (
+    entry_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ch_id INTEGER NOT NULL,
+    entry_date DATE NOT NULL,
+    entry_type TEXT NOT NULL CHECK(entry_type IN ('Donation', 'Expense', 'Account Transfer', 'Fund Transfer', 'Fixed Deposit', 'Interest', 'Refund', 'Opening Balance', 'Closing Entry', 'Adjustment')),
+    status TEXT NOT NULL DEFAULT 'posted' CHECK(status IN ('draft', 'approved', 'posted', 'reversed')),
+    source_table TEXT,
+    source_id INTEGER,
+    reference_no TEXT,
+    memo TEXT,
+    period_id INTEGER,
+    reversal_of INTEGER REFERENCES journal_entries(entry_id),
+    reversal_reason TEXT,
+    logged_by TEXT NOT NULL,
+    approved_by TEXT,
+    posted_by TEXT,
+    posted_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+CREATE TABLE IF NOT EXISTS journal_lines (
+    line_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    entry_id INTEGER NOT NULL REFERENCES journal_entries(entry_id) ON DELETE CASCADE,
+    ch_id INTEGER NOT NULL,
+    line_no INTEGER NOT NULL,
+    account_id INTEGER NOT NULL REFERENCES accounts(acct_id),
+    fund_id INTEGER REFERENCES funds(fund_id),
+    purpose_kind TEXT CHECK(purpose_kind IN ('donation', 'expense')),
+    purpose_id INTEGER,
+    debit NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    credit NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT journal_lines_amounts_not_negative CHECK(debit >= 0 AND credit >= 0),
+    CONSTRAINT journal_lines_single_sided CHECK(NOT (debit > 0 AND credit > 0)),
+    CONSTRAINT journal_lines_amount_not_zero CHECK(debit + credit > 0)
+);
+
+
+
+CREATE INDEX IF NOT EXISTS idx_journal_entries_church_date
+    ON journal_entries (ch_id, entry_date);
+
+CREATE INDEX IF NOT EXISTS idx_journal_entries_source
+    ON journal_entries (source_table, source_id);
+
+CREATE INDEX IF NOT EXISTS idx_journal_lines_entry
+    ON journal_lines (entry_id);
+
+CREATE INDEX IF NOT EXISTS idx_journal_lines_account
+    ON journal_lines (ch_id, account_id);
+
+CREATE INDEX IF NOT EXISTS idx_journal_lines_fund
+    ON journal_lines (ch_id, fund_id);
 
 
 
