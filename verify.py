@@ -38,11 +38,11 @@ ROUTER_PREFIX = {
 METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
 
 EXPECTED = {
-    "tables": 32,
-    "endpoints": 79,
+    "tables": 33,
+    "endpoints": 80,
     "/finance": 41,
     "/settings": 14,
-    "/member": 11,
+    "/member": 12,
     "/event": 5,
     "/donation": 4,
     "/report": 3,

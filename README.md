@@ -6,7 +6,7 @@ Vera is a full-stack application built around a simple observation: most church 
 
 This repository is the **public showcase** for Vera. Most application source stays private, but the database schema, the HTTP surface and the token module are published here so the numbers in this report can be checked directly ([Verify the numbers](#verify-the-numbers)). Every screenshot uses demonstration data — no real member, donor, or financial records appear here.
 
-> **Reviewer note — this repository has moved on since my CV.** My CV quotes **53 tables and 123 endpoints**, which was the state of the project on 6 November 2026. The schema published here today has **32 tables and 79 endpoints**, because I later consolidated the per-category income and expense tables into one `expenses` table and deleted the 44 endpoints that only served them. Nothing is hidden or retconned: the 53-table revision is preserved unchanged at git tag [`cv-2026-11-06`](https://github.com/Owsper/Vera-showcase/tree/cv-2026-11-06), [What changed since the CV](#what-changed-since-the-cv) gives the reason, the timeline and what did not change, and `python verify.py` re-counts the current revision from the files committed here. **This README is the whole report** — changelog, schema map, API inventory, decisions and self-audit — so there is nothing else to hunt for in other files.
+> **Reviewer note — this repository has moved on since my CV.** My CV quotes **53 tables and 123 endpoints**, which was the state of the project on 6 November 2026. The schema published here today has **33 tables and 80 endpoints**, because I later consolidated the per-category income and expense tables into one `expenses` table and deleted the 44 endpoints that only served them. Nothing is hidden or retconned: the 53-table revision is preserved unchanged at git tag [`cv-2026-11-06`](https://github.com/Owsper/Vera-showcase/tree/cv-2026-11-06), [What changed since the CV](#what-changed-since-the-cv) gives the reason, the timeline and what did not change, and `python verify.py` re-counts the current revision from the files committed here. **This README is the whole report** — changelog, schema map, API inventory, decisions and self-audit — so there is nothing else to hunt for in other files.
 
 ---
 
@@ -64,7 +64,7 @@ This repository is the **public showcase** for Vera. Most application source sta
 | **Backend** | FastAPI 0.141, Uvicorn, JSON over HTTP |
 | **Database** | PostgreSQL, accessed with psycopg 3 (`dict_row`) |
 | **Auth** | HS256 JWT, 1-hour expiry, bcrypt password hashes, HTTP Bearer |
-| **Scale of the build** | 32 tables, 79 HTTP endpoints, 68 Python modules in `src/` (~37,100 lines) — see [Verify the numbers](#verify-the-numbers) |
+| **Scale of the build** | 33 tables, 80 HTTP endpoints, 69 Python modules in `src/` (~39,700 lines) — see [Verify the numbers](#verify-the-numbers) |
 | **Reporting** | Server-side queries; PDF via ReportLab, XLSX via openpyxl, CSV |
 | **Packaging** | PyInstaller one-file Windows build, `_MEIPASS`-aware asset loading |
 | **Status** | Active development. Source private. Live walkthrough available on request. |
@@ -80,9 +80,9 @@ the following is in this repository.
 
 | Claim | Check it against | How |
 |---|---|---|
-| 32-table PostgreSQL schema | `db/schema.sql` — the full DDL, no rows | `python verify.py` |
-| 79 REST endpoints | `api/routes/` — the seven router modules | `python verify.py` |
-| 41 / 14 / 11 / 5 / 4 / 3 / 1 endpoints by router | the same modules, counted per file | `python verify.py` |
+| 33-table PostgreSQL schema | `db/schema.sql` — the full DDL, no rows | `python verify.py` |
+| 80 REST endpoints | `api/routes/` — the seven router modules | `python verify.py` |
+| 41 / 14 / 12 / 5 / 4 / 3 / 1 endpoints by router | the same modules, counted per file | `python verify.py` |
 | Tenant identity taken from the token, never the request | `api/security/token_verifier.py`, `api/routes/login_routes.py` | read the files |
 | HS256 token with a one-hour expiry; bcrypt password check | `api/security/token_gen.py`, `api/routes/login_routes.py` | read the files |
 | A payment and its donation lines must agree | `sql/donation_reconciliation.sql` | run it against a database |
@@ -106,7 +106,7 @@ screenshots, `verify.py`, and the policy files [`SECURITY.md`](SECURITY.md) and
 carry separately is now a section of this README, so a reviewer has one document to open.
 
 **Still private:** the SQL and business logic in `src/server/database/`, and the PySide6
-client (47 of the 68 Python modules, ~33,700 lines). The client is shown through the
+client (47 of the 69 Python modules, ~36,000 lines). The client is shown through the
 screenshots and the module map below.
 
 The complete inventory, with what I would publish next and in what order, is in
@@ -121,7 +121,8 @@ Four consequences, stated plainly:
 - No live demo database and no report output is shipped, so nothing runs end-to-end
   from this repository. `sql/demo_seed.sql` is provided, but it was checked with a
   PostgreSQL parser and against the column list in `db/schema.sql` rather than executed
-  against a running server, because nothing here runs in CI. This verification covers
+  against a running server, because nothing here runs in CI. Its ledger block predates
+  the journal change and is called out in the demo dataset section. This verification covers
   the schema, the API surface and the shape of the seed — not runtime behaviour, and
   not generated PDFs, workbooks and CSVs.
 - The PyInstaller one-file build is described but not shipped: no `.spec` file is
@@ -143,18 +144,20 @@ see different numbers, and that deserves a straight answer rather than a footnot
 
 | | My CV, submitted 6 November 2026 | This repository today |
 |---|---:|---:|
-| PostgreSQL tables | 53 | 32 |
-| REST endpoints | 123 | 79 |
-| Why they differ | one table per income and expense category | one `expenses` table, the `transactions` ledger, categories as data |
+| PostgreSQL tables | 53 | 33 |
+| REST endpoints | 123 | 80 |
+| Why they differ | one table per income and expense category | one `expenses` table, a double-entry journal, categories as data |
 | The CV's revision | — | preserved unchanged at tag `cv-2026-11-06` |
 
 **The short version.** The CV was submitted on 6 November 2026 against the schema as it
 then stood: 53 tables and 123 endpoints. On 29 November 2026 I deliberately removed the
 per-category income and expense tables — 22 tables and the 44 endpoints that read them —
 and replaced them with one `expenses` table, the existing `transactions` ledger, and
-categories as data. That brought the schema to 31 tables, and adding the missing
-`fund_transfers` table made it 32. The endpoint count fell from 123 to 79 because 44
-category endpoints were deleted.
+categories as data. That brought the schema to 31 tables. Adding the missing
+`fund_transfers` table made it 32, and replacing the flat `transactions` ledger with the
+`journal_entries` / `journal_lines` pair took it to 33. On the API side the count fell
+from 123 to 80: 44 category endpoints were deleted, two fund-transfer endpoints and one
+household-registration endpoint were added.
 
 One thing is worth being precise about: those 44 endpoints were CRUD wrappers around the
 category tables, and the client never surfaced any of them. Removing them cost nothing
@@ -167,12 +170,14 @@ nothing was lost.
 | 2026-11-06 | tag `cv-2026-11-06` (`0fa7d69`) | 53 | 123 | The schema and routers quoted in my CV |
 | 2026-11-07 | private history | 53 | 123 | `events` table rewritten with its full field set for event management |
 | 2026-11-29 | `e0cab3d` | 32 | 79 | 22 category tables and their 44 endpoints removed (53 → 31); `church_id` renamed to `ch_id`; column names standardised; the missing `fund_transfers` table added (31 → 32) |
-| 2026-11-29 | `276109b` (current `main`) | 32 | 79 | Demo seed, security policy, licence, and this consolidated README |
+| 2026-11-29 | `276109b` | 32 | 79 | Demo seed, security policy, licence, and the consolidated README |
+| 2026-12-04 | private history | 33 | 80 | `journal_entries` and `journal_lines` added, the flat `transactions` ledger retired; `/member/create_household` added, taking the member router to 12 endpoints |
 
-The individual commits behind the 29 November change (the category removal, the column
-rename, the `fund_transfers` fix) were made in the private repository, so their hashes
+The individual commits behind the 29 November and 4 December changes (the category
+removal, the column rename, the `fund_transfers` fix, the journal tables) were made in the
+private repository, so their hashes
 are not in this history. What is published here is the two ends of that work — the
-`cv-2026-11-06` tag and current `main` — and the diff between them is the complete
+`cv-2026-11-06` tag and the current state — and the diff between them is the complete
 record. The dates are the dates of the work, not of the showcase snapshot.
 
 ### Why the category tables were removed
@@ -200,7 +205,7 @@ Three concrete costs made the decision easy to reverse:
 
 **What replaced them.** A single `expenses` table with a `category` column and an
 `expense_purposes` list for configurable naming. Income is now modelled where it belongs
-in a double-entry system — a `transactions` row against a chart-of-accounts entry —
+in a double-entry system — a journal line against a chart-of-accounts entry —
 although the capture surface for it is still to be built. Categories are rows, not
 tables. The full endpoint list in [API reference](#api-reference) shows the result: a
 41-endpoint finance router covering accounts, transfers, funds and the ledger, with none
@@ -329,14 +334,14 @@ The product assumes a single administrative role today. The data model and token
 
 ### Shell and navigation
 
-After login, Vera opens a persistent shell: a dark sidebar with grouped navigation, a content header, and a stacked page area. Sections expand with an animated accordion, so Finances can expose Accounts, Chart of Accounts, Transactions, Funds, and Budgets without flooding the sidebar.
+After login, Vera opens a persistent shell: a dark sidebar with grouped navigation, a content header, and a stacked page area. Sections expand with an animated accordion, so Finances can expose Accounts, Journal, Funds, and Budgets without flooding the sidebar.
 
 | Group | Pages |
 |---|---|
 | Overview | Dashboard |
 | People | Members |
 | Giving | Donations, Expenses |
-| Money | Finances → Accounts · Chart of Accounts · Transactions · Funds · Budgets |
+| Money | Finances → Accounts · Journal · Funds · Budgets |
 | Church life | Events |
 | Output | Reports |
 | Administration | Settings, Logout |
@@ -359,7 +364,7 @@ The members page is a searchable directory built for a front desk, not a databas
 - **Row-card results.** Each member appears as a calm row card with initials, name, contact details, household, and status rather than a cramped table.
 - **Profile side panel.** Selecting a member opens a detail panel with personal, contact, household, church, and emergency information.
 - **Edit member.** A dedicated dialog updates the record and refreshes the list.
-- **Add Member wizard.** A four-step flow — personal, contact, household, church — collects baptism, ministry involvement, emergency contact, and notes. Household handling supports no family, an existing family, or a new family created inline, plus multiple household members.
+- **Add Member wizard.** A five-step flow — personal, contact, household, church, review — collects baptism, ministry involvement, emergency contact, and notes. Household handling supports no family, an existing family, or a new family created inline, plus multiple household members.
 - **Empty and error states.** No results, no members, and failed loads each get a purposeful message instead of a blank area.
 
 Families are first-class records, not a text field: a family has a name and members reference it, which makes household reporting and directory grouping possible.
@@ -388,7 +393,7 @@ The expense page mirrors the donation page's care. The form captures date, amoun
 
 ### Finances
 
-Finances is a five-tab accounting workspace.
+Finances is a four-tab accounting workspace: Accounts, Journal, Funds, and Budgets.
 
 ![Finances page](docs/screenshots/FinancePage.png)
 
@@ -406,9 +411,7 @@ Finances is a five-tab accounting workspace.
 
 Each family has its own subform and validation, so the dialog stays comprehensible as the chart of accounts grows.
 
-**Chart of Accounts.** A grouped view of the chart by category — Assets, Liabilities, Net Assets, Incomes, Expenses — with collapsible sections, type badges, and balances. It is built for reviewing structure rather than editing entries.
-
-**Transactions.** A chronological ledger grouped by day, showing account, type, reference, notes, and signed amount. Transfers are created through a dialog that checks available balance, writes a debit and a credit, updates both account balances, and links the two ledger rows to one transfer record — all inside a single database transaction.
+**Journal.** A double-entry ledger: an entry header (date, type, status, reference, memo, who logged it) and one or more lines, each with an account, optional fund, debit or credit, and description. The tab — renamed from Transactions to Journal — groups ledger rows by day, with type filters and a search across reference, note, account and fund. It still reads `/finance/get_transactions`, and that route and its transfer dialog still target the retired `transactions` table, so the page is part of the migration tracked in [Known limitations](#known-limitations-and-hardening-backlog).
 
 **Funds.** Fund cards show name, code, type and description. Funds can be created and listed. Fund-to-fund transfers are persisted in `fund_transfers` and listed with both fund names, but balances are derived from giving and are not yet recalculated from transfers — that is the remaining half of the feature.
 
@@ -455,7 +458,7 @@ Settings is split into General, Manage Lists, and Finance.
 | Login and session | Yes | Yes | Yes | JWT in memory, 1-hour expiry |
 | Member directory | Yes | Yes | Yes | Search, profile, edit |
 | Households / families | Yes | Yes | Yes | Create, assign, rename |
-| Add member wizard | Yes | Yes | Yes | Four steps, inline family creation |
+| Add member wizard | Yes | Yes | Yes | Five steps; household saved with the member in one transaction |
 | Donation capture | Yes | Yes | Ready | Multi-line, member or guest; commit blocked by routing lookup |
 | Payment capture | Yes | Yes | Ready | Four methods, reference checks; same blocker |
 | Payment-to-account routing | Yes | Partial | Yes | Settings writes routing; donation path still reads a legacy table |
@@ -463,8 +466,8 @@ Settings is split into General, Manage Lists, and Finance.
 | Expense capture | Yes | Pending | Pending | Form complete, endpoint missing |
 | Accounts and sub-accounts | Yes | Yes | Yes | 13 account families |
 | Chart of accounts | Yes | Yes | Yes | Hierarchical read view |
-| Account transfers | Yes | Yes | Yes | Balance check, double entry |
-| Transactions ledger | Yes | Yes | Yes | Day grouping |
+| Account transfers | Yes | Yes | Partial | Balance check and double entry; writes still target the retired `transactions` table |
+| Journal (double-entry ledger) | Yes | Partial | Yes | Header plus debit/credit lines in the schema; page and transfer dialog still read the retired table |
 | Funds | Yes | Yes | Yes | Create and read |
 | Fund transfers | Partial | Yes | Yes | Transfer persisted and listed; balances not recalculated |
 | Budgets | Yes | Yes | Yes | Actuals from donations |
@@ -496,7 +499,7 @@ flowchart LR
         a4["Exception handlers → application_logs"]
     end
     subgraph D["PostgreSQL"]
-        d1["32 tables · NUMERIC money · audit columns"]
+        d1["33 tables · NUMERIC money · audit columns"]
     end
     C -->|"HTTP/JSON · Bearer JWT"| A
     A -->|"parameterised SQL · dict rows"| D
@@ -527,7 +530,7 @@ flowchart LR
                             ▼
 ┌──────────────────────────────────────────────────────────────┐
 │  PostgreSQL                                                  │
-│  32 tables · church-scoped rows · NUMERIC money · audit cols │
+│  33 tables · church-scoped rows · NUMERIC money · audit cols │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -582,14 +585,15 @@ Vera/
 │   │   ├── member/                # Directory, profile, add/edit dialogs
 │   │   ├── donation/              # Donation capture and payment flow
 │   │   ├── expense/               # Expense capture
-│   │   ├── finance/               # Accounts, COA, transactions, funds, budgets
+│   │   ├── finance/               # Accounts, journal, funds, budgets
 │   │   ├── event/                 # Event list and dialogs
 │   │   ├── report/                # Report builder, preview, exporters
 │   │   ├── settings/              # Lists, routing, preferences
-│   │   └── shared/                # Reusable widgets, dialogs, styles
+│   │   └── local_lib/             # Reusable widgets, dialogs, styles
 │   └── server/
 │       ├── main.py                # FastAPI app, routers, exception handlers
 │       ├── init_db.py             # Schema initialisation entry point
+│       ├── validation.py          # Shared field validators + Pydantic request models
 │       ├── security/              # JWT creation and verification
 │       ├── routes/                # auth, members, donation, events,
 │       │                          # finance, report, settings
@@ -606,18 +610,17 @@ That is the private repository. In this showcase only `db/`, `api/`, `docs/`, `s
 |---|---|---|
 | **Shell** | `main_window.py` | Sidebar, animated groups, page stack, logout |
 | **Auth** | `login.py`, `session.py`, `api/login_api.py` | Credentials, token storage, session |
-| **Members** | `members_page.py`, `add_member_dialog.py`, `edit_member_dialog.py` | Directory, household assignment, profiles |
+| **Members** | `members_page.py`, `add_member_dialog.py`, `member_card_view_row.py` | Directory, household registration, profiles |
 | **Donations** | `donation_page.py`, `payment_page.py` | Donor selection, line items, payment methods |
 | **Expenses** | `expense_page.py` | Expense capture and recent activity |
-| **Accounts** | `accounts_page.py`, `add_account_dialog.py` (3,154 lines) | 13 account families and their subforms |
-| **COA** | `chart_of_accounts_page.py` | Category-grouped account review |
-| **Transactions** | `transactions_page.py`, `transfer_dialog.py` | Ledger, double-entry transfers |
+| **Accounts** | `accounts_page.py` (2,877 lines), `add_account_dialog.py` | 13 account families, chart-of-accounts view, and their subforms |
+| **Journal** | `transactions_page.py` (1,561 lines) | Ledger view; account and fund transfer dialogs |
 | **Funds** | `funds_page.py`, `add_fund_dialog.py` | Fund cards and creation |
-| **Budgets** | `budget_page.py` | Budget vs actual with progress |
+| **Budgets** | `budgets_page.py`, `budget_row_card.py` | Budget vs actual with progress |
 | **Events** | `event_page.py`, `add_event_dialog.py` | Event cards, detail, creation |
-| **Reports** | `report_page.py` (3,266 lines), `pdf_export.py`, `excel_export.py` | Filters, preview, export |
-| **Settings** | `settings_page.py`, `add_purpose_dialog.py` | Lists, budgets, payment routing |
-| **API** | `routes/*.py` | 79 endpoints across seven routers |
+| **Reports** | `report_page.py` (3,266 lines) | Filters, preview, PDF/XLSX/CSV export |
+| **Settings** | `settings_page.py`, `general_settings_page.py`, `manage_lists_page.py`, `finance_settings_page.py`, `add_purpose_dialog.py` | Lists, budgets, payment routing, preferences |
+| **API** | `routes/*.py` | 80 endpoints across seven routers |
 | **Data** | `database/*.py` | SQL, transactions, row mapping |
 | **Security** | `security/*.py` | HS256 tokens, bcrypt verification |
 
@@ -653,7 +656,7 @@ Successful sign-ins are written to `login_logs` with the user, church, email, IP
 
 The core rule is simple: **the church is taken from the token, never from the request.** A route receives `current_user`, reads `ch_id`, and passes it to the database function. A malicious client cannot ask for another church's members by changing a JSON field.
 
-Mutating rows also record `logged_by`, the authenticated user's ID. That column appears on members, donations, payments, accounts, transfers, transactions, funds, budgets, and events, giving each record a human owner.
+Mutating rows also record `logged_by`, the authenticated user's ID. That column appears on members, donations, payments, accounts, transfers, journal entries, funds, budgets, and events, giving each record a human owner.
 
 There are two honest caveats:
 
@@ -672,7 +675,7 @@ The private build still reads the signing key from a legacy variable name inheri
 
 ## Data model
 
-The schema is defined in a single `schema.sql` file: **32 tables**, explicit types, check constraints for enumerations, and `NUMERIC(10,2)` for money. It is applied in one pass to a fresh database. The count is 32 rather than the 53 quoted by my CV because the per-category income and expense tables were consolidated — see [What changed since the CV](#what-changed-since-the-cv). Every table is listed with the group it belongs to in [Table groups](#table-groups) below.
+The schema is defined in a single `schema.sql` file: **33 tables**, explicit types, check constraints for enumerations, and `NUMERIC(10,2)` for money. It is applied in one pass to a fresh database. The count is 33 rather than the 53 quoted by my CV because the per-category income and expense tables were consolidated — see [What changed since the CV](#what-changed-since-the-cv). Every table is listed with the group it belongs to in [Table groups](#table-groups) below.
 
 ### Conventions
 
@@ -695,12 +698,13 @@ The schema is defined in a single `schema.sql` file: **32 tables**, explicit typ
 | **Tenancy and identity** | `churches`, `users`, `subscriptions`, `login_logs`, `application_logs` | Organisations, accounts, plan metadata, access and error audit |
 | **People** | `members`, `families` | Directory, households, contact and pastoral details |
 | **Giving** | `donations`, `donation_payments`, `donation_purposes`, `funds`, `fund_transfers`, `budgets` | Gift lines, payment headers, designations, fund balances, fund-to-fund movement, annual plans |
-| **Accounting core** | `accounts`, `account_transfers`, `transactions` | Chart of accounts, double-entry transfers, ledger |
+| **Accounting core** | `accounts`, `account_transfers` | Chart of accounts and account transfers |
+| **Journal** | `journal_entries`, `journal_lines` | Double-entry ledger: entry header plus debit/credit lines, with reversal links and source-row references |
 | **Account detail** | `bank_accounts`, `savings_accounts`, `fixed_deposits`, `loans`, `credit_cards`, `accrued_expenses`, `other_liabilities` | Type-specific attributes for asset and liability accounts |
 | **Net assets and equity** | `unrestricted_net_assets`, `restricted_net_assets`, `designated_net_assets`, `retained_earnings`, `other_equity` | Fund accounting and equity structure |
 | **Operations** | `expenses`, `expense_purposes`, `events`, `payment_method_routing` | Day-to-day spending in one table with a `category` column, configurable lists, church calendar, deposit routing |
 
-That is 32 tables in total. The nine `income_*` and thirteen `expense_*` category
+That is 33 tables in total. The nine `income_*` and thirteen `expense_*` category
 tables that my CV counted are gone — [the reasoning is here](#why-the-category-tables-were-removed).
 
 ### Core relationships
@@ -751,7 +755,7 @@ member / guest
  donation_payment ──► payment_method_routing ──► account
                                                      │
                                                      ▼
-                                              transactions
+                                       journal_entries / journal_lines
 ```
 
 ### How a donation is stored
@@ -776,7 +780,7 @@ This avoids duplicating payment details across lines and makes reconciliation po
 - `accrued_expenses`, `other_liabilities`
 - net asset and equity detail tables
 
-A transfer writes an `account_transfers` header plus two `transactions` rows (debit and credit), then updates both `current_balance` values inside one transaction. If any step fails, the whole thing rolls back. This is the clearest example of financial integrity in the codebase.
+A transfer is designed to write an `account_transfers` header plus two ledger rows (a debit and a credit), then update both `current_balance` values inside one transaction, so a failure at any step rolls the whole thing back. That write path still targets the retired `transactions` table, so transfers are the flow currently waiting on the journal migration described in [Known limitations](#known-limitations-and-hardening-backlog).
 
 ### Budgets and actuals
 
@@ -786,13 +790,13 @@ The trade-off is that a budget's dates are part of its definition; changing them
 
 ### Referential integrity trade-off
 
-The schema deliberately uses few foreign keys. This made early iteration fast and kept bulk category tables independent, but it means orphaned rows are possible if application logic is bypassed. The hardening plan is to add foreign keys on the stable core — members, donations, payments, accounts, transfers, transactions, funds, budgets — after cleaning existing data. The schema already applies a foreign key where it matters most today: budgets reference donation purposes.
+The schema deliberately uses few foreign keys. This made early iteration fast and kept bulk category tables independent, but it means orphaned rows are possible if application logic is bypassed. The hardening plan is to add foreign keys on the stable core — members, donations, payments, accounts, transfers, journal entries, funds, budgets — after cleaning existing data. The schema already applies a foreign key where it matters most today: budgets reference donation purposes.
 
 ---
 
 ## API reference
 
-The API is a FastAPI application exposing **79 endpoints** across seven routers. Interactive documentation is available at `/docs` while the server is running. The list below is generated from the routers in `api/routes/`, which are the same files `verify.py` counts.
+The API is a FastAPI application exposing **80 endpoints** across seven routers. Interactive documentation is available at `/docs` while the server is running. The list below is generated from the routers in `api/routes/`, which are the same files `verify.py` counts.
 
 ### Conventions
 
@@ -815,13 +819,14 @@ The envelope lives on the client so pages never need to know whether a failure w
 |---|---|---|
 | POST | `/auth/login` | Verify credentials, write a login log, return a JWT |
 
-### Members — 11 endpoints
+### Members — 12 endpoints
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/member/get_members` | Church-scoped member directory |
 | GET | `/member/latest_member` | Most recently created member |
 | POST | `/member/create_member` | Create a member, optionally with a household |
+| POST | `/member/create_household` | Create a member and its household in one transaction; body is the member plus a `household` block (`mode`: `new` / `existing` / `none`, `family_id`, `family_name`, address, `members`) |
 | GET | `/member/search_member_suggestor` | Type-ahead suggestions |
 | GET | `/member/get_member_data/{member_id}` | Full member profile |
 | PUT | `/member/update_member` | Update member details |
@@ -930,7 +935,7 @@ All paths below are relative to `/finance`. The router is the largest because it
 | POST | `/create_account_transfer` | Double-entry transfer with balance check |
 | GET | `/get_transfer_no` | Next transfer reference |
 | GET | `/list_transfer_accounts` | Accounts eligible for transfer |
-| GET | `/get_transactions` | Church ledger, newest first |
+| GET | `/get_transactions` | Legacy ledger read; still queries the retired `transactions` table |
 | POST | `/create_fund` | Create a fund |
 | GET | `/get_all_funds` | List funds |
 | GET | `/get_latest_fund` | Newest fund |
@@ -949,12 +954,12 @@ explains the reversal; the tagged `cv-2026-11-06` revision still shows the old r
 |---|---:|
 | `/finance` | 41 |
 | `/settings` | 14 |
-| `/member` | 11 |
+| `/member` | 12 |
 | `/event` | 5 |
 | `/donation` | 4 |
 | `/report` | 3 |
 | `/auth` | 1 |
-| **Total** | **79** |
+| **Total** | **80** |
 
 `python verify.py --check` re-derives this table from `api/routes/` and fails if any row
 drifts, so the table cannot quietly go stale.
@@ -1033,7 +1038,7 @@ These are the choices that shaped the system, with the reasoning and the cost of
 
 **Decision (current):** one `expenses` table with a `category` column, plus an
 `expense_purposes` list for configurable naming. Income is recorded through the
-`transactions` ledger against the chart of accounts. A category is a row, not a table.
+journal line against the chart of accounts. A category is a row, not a table.
 
 **The earlier decision, and why it was wrong.** The 53-table revision my CV references
 gave every income and expense category its own table — thirteen `expense_*` tables and
@@ -1292,6 +1297,12 @@ Password: Demo1234!
 
 The script refuses to run twice: if the demo church is already present it raises and rolls back, so it cannot double the data. Every name is invented, every email uses the reserved `.example` domain, and the bank details are placeholders. Account balances are the reconciled figures for the ledger rows in the same file — the arithmetic is written out at the end of the script so it can be checked by hand. It is not a full accounting close, and it does not simulate months of history.
 
+One caveat, stated because the numbers above should be checkable: the seed's ledger block
+still inserts into the retired `transactions` table, because the transfer and ledger code
+it mirrors has not been ported to `journal_entries` / `journal_lines` yet. That block
+fails against the published schema until the journal migration described in the backlog
+lands; everything before it loads normally.
+
 ### 7. Start the API
 
 ```bash
@@ -1410,8 +1421,8 @@ Vera is an actively developed product, not a finished commercial release. The ta
 | Expense capture | **UI complete, persistence pending** | Form and validation exist; create endpoint not wired |
 | Accounts | **Complete** | 13 families, subtype forms, list, detail, status |
 | Chart of accounts | **Complete** | Category-grouped read view |
-| Transfers | **Complete** | Balance check, double entry, rollback |
-| Transactions | **Complete** | Church ledger, day grouping |
+| Transfers | **UI complete, write path mid-migration** | Balance check and double entry; inserts still target the retired `transactions` table |
+| Journal | **Schema and UI built; data source migrating** | Entry/line tables with double-entry constraints; page still reads `/finance/get_transactions` |
 | Funds | **Mostly complete** | Create/read solid; fund transfers persist to `fund_transfers` but do not yet adjust balances |
 | Budgets | **Complete** | Budget creation via purpose; actuals from donations |
 | Events | **Complete for list/create/detail** | Update and delete exist on the API |
@@ -1432,7 +1443,10 @@ Vera is an actively developed product, not a finished commercial release. The ta
 
 The following is a self-audit. Each item is a deliberate, tracked gap rather than an unknown.
 
-**Highest-priority correctness fix:** payment routing has two sources of truth. Settings persists to `payment_method_routing`, but `donation_db.get_connected_account_id()` queries a legacy `settings_finance` table that `schema.sql` does not create. Until those are reconciled, the payment dialog cannot resolve an account and the donation commit fails. The UI and the rest of the pipeline are ready; this is the first item on the next milestone.
+**Highest-priority correctness fixes.** Two flows are between revisions right now, and both are scheduled for the next milestone:
+
+1. **Payment routing has two sources of truth.** Settings persists to `payment_method_routing`, but `donation_db.get_connected_account_id()` queries a legacy `settings_finance` table that `schema.sql` does not create. Until those are reconciled, the payment dialog cannot resolve an account and the donation commit fails.
+2. **The journal migration is half done.** `journal_entries` and `journal_lines` exist and are indexed, but `create_account_transfer` and `get_all_transactions` in `finance_db.py` still read and write the retired `transactions` table, so account transfers fail until those call sites are ported. No journal endpoints are exposed yet.
 
 ### Security and correctness
 
@@ -1446,7 +1460,7 @@ The following is a self-audit. Each item is a deliberate, tracked gap rather tha
 
 ### Architecture and operations
 
-8. **Ad-hoc dict payloads.** Routes accept raw dictionaries instead of Pydantic request/response models, so validation is manual. Add schemas to get typed validation, generated OpenAPI contracts, and better error messages.
+8. **Ad-hoc dict payloads.** Most routes accept raw dictionaries instead of Pydantic request/response models, so validation is manual. The member router now has shared validators plus Pydantic models for `/member/create_household` (`src/server/validation.py`), and its 422 responses list the offending field. Roll the same pattern out to the other routers to get typed validation, generated OpenAPI contracts, and better error messages everywhere.
 9. **No migrations.** Introduce Alembic (or a versioned SQL runner) before the schema changes again in a deployed environment.
 10. **Destructive initialisation.** Separate “create schema” from “reset demo data”; require an explicit flag for the latter.
 11. **Connection per request.** Add a connection pool (psycopg_pool) and measure before claiming an improvement.
@@ -1461,7 +1475,7 @@ The following is a self-audit. Each item is a deliberate, tracked gap rather tha
 17. **Donation list feed.** Add a paginated recent-donations endpoint and remove the preview label.
 18. **Expense persistence.** Add the create/list expense endpoints and connect the existing form.
 19. **Fund-transfer balances.** `fund_transfers` now exists and records movement, but fund balances are still derived from donations only. Recalculate balances from giving plus transfers in one query so the two cannot disagree.
-20. **Income recording.** With the category tables gone, non-gift income still has no capture surface. It needs one entry point that writes a ledger transaction against the chart of accounts.
+20. **Income recording.** With the category tables gone, non-gift income still has no capture surface. It needs one entry point that writes a journal entry against the chart of accounts.
 21. **Email receipts.** Rebuild on a transactional email provider with PDF attachment, retries, and delivery logs.
 22. **Large-report streaming.** Move very large exports server-side or stream rows to the client.
 
@@ -1472,6 +1486,7 @@ The following is a self-audit. Each item is a deliberate, tracked gap rather tha
 ### Next (make the promise true)
 
 - **Reconcile payment routing to a single table** and unblock the donation commit. This is the one defect that stops the flagship flow from completing.
+- **Finish the journal migration:** port the account-transfer writes and the ledger read off the retired `transactions` table, expose journal reads, and delete the leftover `/finance/get_transactions` route.
 - **Dashboard metrics** from real aggregates, replacing the eight zero tiles.
 - **Recent donations endpoint**, so the labelled preview list becomes a real feed.
 - **Expense create/list endpoints** and a persisted expense ledger — the form is finished and waiting for them.
@@ -1479,8 +1494,9 @@ The following is a self-audit. Each item is a deliberate, tracked gap rather tha
 - **Role-based authorization** on every router, using the `role` claim already in the token.
 - **Alembic migrations and a non-destructive seed command**, so the schema can change in a deployed environment.
 
-Recently completed, and therefore no longer on this list: the 53 → 32 table consolidation
-(22 category tables and 44 endpoints removed) and the missing `fund_transfers` table.
+Recently completed, and therefore no longer on this list: the 22 category tables and their 44
+endpoints, the missing `fund_transfers` table, and the replacement of the flat `transactions`
+ledger by `journal_entries` / `journal_lines`.
 
 ### Then (make it dependable)
 
@@ -1506,10 +1522,10 @@ Recently completed, and therefore no longer on this list: the 53 → 32 table co
 | Skill | Evidence in Vera |
 |---|---|
 | **Product thinking** | A coherent thesis, explicit non-goals, labelled preview data, honest empty states, and a roadmap grounded in real gaps |
-| **Backend engineering** | 79 endpoints, layered routers, dependency-injected auth, validation, global error handling |
-| **Database design** | 32-table schema, decimal money, account subtypes, double-entry transfers, church-scoped rows, audit columns |
+| **Backend engineering** | 80 endpoints, layered routers, dependency-injected auth, shared validators and Pydantic request models, global error handling |
+| **Database design** | 33-table schema, decimal money, account subtypes, double-entry journal with database-enforced rules, church-scoped rows, audit columns |
 | **Engineering judgement** | Built 22 category tables and 44 endpoints, then removed them when the design proved wrong — and documented the reversal instead of editing the repository to match an outdated CV |
-| **Desktop UI engineering** | 33,000+ lines of PySide6, custom design system, animated navigation, searchable dialogs, responsive layouts |
+| **Desktop UI engineering** | 36,000+ lines of PySide6, custom design system, animated navigation, searchable dialogs, responsive layouts |
 | **Financial domain modelling** | Payments vs designations, chart of accounts, funds, budgets with derived actuals, transfer rollback |
 | **Security awareness** | Bcrypt, HS256 with expiry, bearer auth, in-memory tokens, audit logs, explicit tenant boundary — and a candid list of what is missing |
 | **Reporting and export** | Server-side aggregation, interactive preview, designed PDF, typed Excel, CSV, saved report setups |
